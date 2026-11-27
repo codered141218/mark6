@@ -221,7 +221,7 @@ html.kb-open .pos-dlg .modal-body { padding-top: 10px; padding-bottom: 10px; }
   .pos-top { height: 48px; }
   .pos-top .btn { height: 40px; }
   .pos-left { padding: 8px; gap: 8px; }
-  .tiles { grid-auto-rows: 80px; }
+  .tiles { grid-auto-rows: minmax(80px, auto); }
   .ticket-head { padding: 6px 12px; }
   .ticket-totals { padding: 6px 12px; }
   .ticket-totals .grand { font-size: 19px; padding-top: 2px; }
@@ -260,7 +260,7 @@ html.kb-open .pos-dlg .modal-body { padding-top: 10px; padding-bottom: 10px; }
   .pos.is-order.pane-order .menu-pane { display: none; }
   .pos-right { width: 100%; height: auto; flex: 1; min-height: 0; border: none; }
   .pos-left { padding: 8px; gap: 8px; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 84px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(84px, auto); }
   .ticket-actions { grid-template-columns: repeat(4, 1fr); padding: 8px; }
   .ticket-actions .btn { height: 44px; font-size: 12px; }
   .ticket-actions .btn.pay { height: 52px; font-size: 17px; }
@@ -293,7 +293,7 @@ html.kb-open .pos-dlg .modal-body { padding-top: 10px; padding-bottom: 10px; }
 .qty-btn.on { background: var(--brand); color: #fff; border-color: var(--brand); }
 html.kb-open .pos.searching .qty-btn { display: none; }
 .tile.pack { border-left: 4px solid var(--c, var(--brand)); }
-.tile-sub { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-sub { font-size: 11px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .tile-rx { display: inline-block; font-size: 10px; font-weight: 800; color: #fff; background: var(--red); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: middle; }
 .tile-unit { font-size: 11px; color: var(--muted); }
 .tline-qty small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); text-transform: none; }
@@ -305,3 +305,26 @@ html.kb-open .pos.searching .qty-btn { display: none; }
 .tline.selected { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--brand); }
 .tline.flash { animation: tline-flash .9s ease-out; }
 @keyframes tline-flash { 0% { background: #fed7aa; } 100% { background: var(--brand-soft); } }
+
+/* ---------- item tiles: the full name always shows (tiles grow with their text), optional pictures */
+.tiles { grid-auto-rows: minmax(96px, auto); }
+.tile { justify-content: flex-start; gap: 3px; min-width: 0; height: auto; }
+.tile-name { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; hyphens: auto; }
+.tile-meta { margin-top: auto; padding-top: 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 0; }
+.tile-stock { white-space: nowrap; }
+.tiles.with-pics { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tile-pic { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 4px;
+  border-radius: 8px; background: #fff; overflow: hidden; flex-shrink: 0; }
+.tile-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tile-pic.none { background: color-mix(in srgb, var(--c, var(--brand)) 14%, var(--surface)); color: var(--c, var(--brand));
+  font: 800 26px/1 var(--font-display, inherit); letter-spacing: .02em; }
+.tile.out .tile-pic img { filter: grayscale(1); }
+.pics-btn { display: inline-flex; align-items: center; gap: 6px; }
+.pics-btn .pics-ico { width: 16px; height: 13px; border: 2px solid currentColor; border-radius: 3px; position: relative; flex-shrink: 0; }
+.pics-btn .pics-ico::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 1px; height: 5px;
+  background: currentColor; clip-path: polygon(0 100%, 35% 20%, 60% 70%, 75% 45%, 100% 100%); }
+.pics-btn.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+@media (max-width: 699px) {
+  .tiles.with-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pics-btn .pics-label { display: none; }
+}

@@ -22,6 +22,13 @@ class Migrations
             1 => function () {
                 Discounts::seedDefaults();
             },
+            // 2: item pictures (POS tiles); sample catalogs get their bundled pictures
+            2 => function () {
+                DB::pdo()->exec('CREATE TABLE IF NOT EXISTS item_images (
+                    item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
+                    mime VARCHAR(40) NOT NULL, data TEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+                ItemImages::attachSamplePictures();
+            },
         ];
     }
 

@@ -76,6 +76,13 @@
   /** True when the user lacks a permission, so a manager PIN must be asked first. */
   const needPin = (perm) => !can(perm);
 
+  /** Pictures on item tiles: this device's choice (Pictures button) wins over the store setting. */
+  function picturesPref() {
+    let v = null;
+    try { v = localStorage.getItem('m6.pos.pictures'); } catch (e) { /* private mode */ }
+    return v === null ? !!(B.pos && B.pos.showImages) : v === '1';
+  }
+
   const S = {
     session: B.session,             // open business day (cash session) or null
     menu: { categories: [], items: [] },   // items: one entry per sellable unit (key "itemId:uomId")
@@ -85,6 +92,7 @@
     pane: 'menu',                   // phones only: 'menu' | 'order'
     cat: 'all',                     // selected category id or 'all'
     multiplier: 1,                  // quantity for the next item ("3*" on the scanner or the Qty button)
+    showImages: picturesPref(),     // item pictures on the tiles (store setting, switchable per device)
     pending: [],                    // items tapped / scanned whose server reply has not arrived yet (shown greyed)
     highlight: null,                // {item_id, uom_id} of the line last tapped / scanned: highlighted and scrolled into view
     queue: Promise.resolve(),       // sale changes run one after another (fast taps / scans never get lost)
@@ -455,6 +463,12 @@
     return S.cat === 'all' ? items : items.filter((i) => i.category_id === Number(S.cat));
   }
 
+  /** Two letters for tiles without a picture, e.g. "Motul 3100 Gold" -> "MG". */
+  function initials(name) {
+    const words = String(name).replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w && /\p{L}/u.test(w));
+    return ((words[0] || '?')[0] + (words[1] ? words[1][0] : '')).toUpperCase();
+  }
+
   function renderMultiplier() {
     const b = $('#pos-qty');
     if (!b) return;
@@ -477,12 +491,20 @@
       const out = product && left <= 0;
       const color = i.color || catColor[i.category_id];
       const sub = i.pack ? `${esc(i.uom)} of ${qtyStr(i.factor)}` : (i.generic_name || i.brand || '');
-      return `<button type="button" class="tile${out ? ' out' : ''}${i.pack ? ' pack' : ''}" data-key="${esc(i.key)}" ${color ? `style="--c:${esc(color)}"` : ''}>
-          <span class="tile-name">${esc(i.pack ? i.name.replace(/ \(.*\)$/, '') : i.name)}${i.rx_required ? ' <span class="tile-rx">Rx</span>' : ''}</span>
+      const name = i.pack ? i.name.replace(/ \(.*\)$/, '') : i.name;
+      const pic = !S.showImages ? ''
+        : i.image ? `<span class="tile-pic"><img src="${esc(i.image)}" alt="" loading="lazy" decoding="async"></span>`
+        : `<span class="tile-pic none" aria-hidden="true">${esc(initials(name))}</span>`;
+      return `<button type="button" class="tile${out ? ' out' : ''}${i.pack ? ' pack' : ''}" data-key="${esc(i.key)}" title="${esc(i.name)}" ${color ? `style="--c:${esc(color)}"` : ''}>
+          ${pic}
+          <span class="tile-name">${esc(name)}${i.rx_required ? ' <span class="tile-rx">Rx</span>' : ''}</span>
           ${sub ? `<span class="tile-sub">${sub}</span>` : ''}
-          <span><span class="tile-price">${peso(i.price)}</span><span class="tile-unit">/${esc(i.uom)}</span>${product ? `<span class="tile-stock"> · ${out ? 'out of stock' : left + ' left'}</span>` : ''}</span>
+          <span class="tile-meta"><span><span class="tile-price">${peso(i.price)}</span><span class="tile-unit">/${esc(i.uom)}</span></span>${product ? `<span class="tile-stock">${out ? 'out of stock' : left + ' left'}</span>` : ''}</span>
         </button>`;
     }).join('');
+    $('#tiles').classList.toggle('with-pics', S.showImages);
+    const pb = $('#pos-pics');
+    if (pb) { pb.classList.toggle('on', S.showImages); pb.setAttribute('aria-pressed', S.showImages ? 'true' : 'false'); }
     $('#tiles').innerHTML = tiles || `<div class="empty" style="grid-column:1/-1">${q ? 'No item matches “' + esc(q) + '”. Press Enter to look the barcode up.' : 'No items. Add sellable items under Inventory → Items & Prices.'}</div>`;
     renderMultiplier();
   }
@@ -1675,6 +1697,11 @@
     cancel: cancelSale,
     pay: startPay,
     pane: (b) => { S.pane = b.dataset.pane; render(); },
+    pics: () => {
+      S.showImages = !S.showImages;
+      try { localStorage.setItem('m6.pos.pictures', S.showImages ? '1' : '0'); } catch (e) { /* private mode */ }
+      renderMenu();
+    },
     qty: async () => {
       const v = await askNumber({ title: 'Quantity for the next item', value: '', okText: 'Set' });
       if (v !== null) { S.multiplier = v; renderMultiplier(); }

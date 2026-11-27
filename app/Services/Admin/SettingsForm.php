@@ -14,10 +14,10 @@ class SettingsForm
     public const TABS = [
         'business' => ['label' => 'Business & receipt', 'keys' => ['business_name', 'business_type', 'business_address', 'business_tin', 'business_phone', 'receipt_title', 'receipt_footer', 'receipt_prefix']],
         'tax' => ['label' => 'Tax & discounts', 'keys' => ['vat_registered', 'vat_rate', 'sc_discount_rate', 'require_payment_ref']],
-        'pos' => ['label' => 'POS & stock', 'keys' => ['block_negative_stock', 'scale_barcode_prefix', 'expiry_warn_days']],
+        'pos' => ['label' => 'POS & stock', 'keys' => ['block_negative_stock', 'pos_show_images', 'scale_barcode_prefix', 'expiry_warn_days']],
         'backup' => ['label' => 'Backups', 'keys' => ['auto_backup', 'backup_retention']],
     ];
-    public const BOOLEANS = ['vat_registered', 'require_payment_ref', 'block_negative_stock', 'auto_backup'];
+    public const BOOLEANS = ['vat_registered', 'require_payment_ref', 'block_negative_stock', 'pos_show_images', 'auto_backup'];
     private const RATES = ['vat_rate' => 'VAT rate', 'sc_discount_rate' => 'Senior Citizen / PWD discount'];
 
     /** Validate and save the fields of one tab. Returns the values that changed. */

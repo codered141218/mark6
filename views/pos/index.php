@@ -31,6 +31,7 @@ $boot['links'] = [
           <input class="input pos-search" id="pos-search" type="text" placeholder="Scan barcode or search name, generic, brand, SKU…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
           <button class="search-clear hidden" type="button" id="pos-search-clear" aria-label="Clear search">✕</button>
         </div>
+        <button class="btn pics-btn" type="button" id="pos-pics" data-act="pics" aria-pressed="false" title="Show or hide item pictures on this device"><span class="pics-ico" aria-hidden="true"></span><span class="pics-label">Pictures</span></button>
         <button class="btn qty-btn" type="button" id="pos-qty" data-act="qty" title="Quantity for the next item (or type 3* before scanning)">Qty</button>
         <button class="btn btn-primary search-done" type="button" id="pos-search-done">Done</button>
       </div>

@@ -64,6 +64,8 @@ $on = fn (string $k) => ($s[$k] ?? '') === '1' ? 'checked' : '';
     <div class="col gap-sm" style="align-items:flex-start">
       <label class="checkbox"><input type="checkbox" name="block_negative_stock" value="1" <?= $on('block_negative_stock') ?>> <b>Block sales of items with no stock</b></label>
       <p class="muted small" style="margin:0 0 0 24px">When on, the cashier cannot ring up more than the system says is on hand. Leave off while your opening stock is not yet complete.</p>
+      <label class="checkbox"><input type="checkbox" name="pos_show_images" value="1" <?= $on('pos_show_images') ?>> <b>Show item pictures on the POS</b></label>
+      <p class="muted small" style="margin:0 0 0 24px">Item tiles show the picture added on the item page. Each POS device can still switch pictures off or on with its Pictures button.</p>
     </div>
     <div class="form-grid">
       <label class="field"><span class="field-label">Weighing-scale barcode prefix</span><input class="input" name="scale_barcode_prefix" maxlength="2" value="<?= $v('scale_barcode_prefix') ?>" placeholder="e.g. 2">

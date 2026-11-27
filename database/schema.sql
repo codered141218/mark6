@@ -345,6 +345,15 @@ CREATE TABLE IF NOT EXISTS item_uoms (
 );
 CREATE INDEX IF NOT EXISTS ix_item_uoms_barcode ON item_uoms (barcode);
 
+-- Item pictures (shown on POS tiles and the item page). One small picture per item, kept in the database as base64
+-- so it works on hosts without a writable disk (Vercel, Railway without a volume). Resized in the browser before upload.
+CREATE TABLE IF NOT EXISTS item_images (
+  item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
+  mime VARCHAR(40) NOT NULL,
+  data TEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Lots / batches with expiry dates (items with track_batches = 1). Sales deduct first-expiry-first-out.
 CREATE TABLE IF NOT EXISTS item_batches (
   id SERIAL PRIMARY KEY,

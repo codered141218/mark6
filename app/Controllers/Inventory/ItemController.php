@@ -8,6 +8,7 @@ use App\Core\Response;
 use App\Core\Table;
 use App\Services\Batches;
 use App\Services\Inventory;
+use App\Services\ItemImages;
 use App\Services\Items;
 use App\Services\Settings;
 
@@ -136,6 +137,32 @@ class ItemController
         return redirect('/inventory/items');
     }
 
+    /** Save the item's picture (a data: URL made by the item page after resizing in the browser). */
+    public function uploadImage(Request $req, string $id): Response
+    {
+        ItemImages::saveDataUrl((int) $id, (string) $req->input('image_data', ''));
+        flash('success', 'Picture saved.');
+        return redirect("/inventory/items/$id");
+    }
+
+    public function deleteImage(Request $req, string $id): Response
+    {
+        ItemImages::delete((int) $id);
+        flash('success', 'Picture removed.');
+        return redirect("/inventory/items/$id");
+    }
+
+    /** The picture itself (POS tiles, item page). Cached by the browser; the URL carries a version that changes with the picture. */
+    public function image(Request $req, string $id): Response
+    {
+        $img = ItemImages::get((int) $id);
+        if (!$img) throw HttpException::notFound('Picture');
+        return new Response($img['bytes'], 200, [
+            'Content-Type' => $img['mime'], 'Content-Length' => (string) strlen($img['bytes']),
+            'Cache-Control' => 'private, max-age=604800', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /** JSON: units an item can be entered in, e.g. [{"uom_id":2,"abbr":"pc","factor":1,"price":12,"barcode":"480..."}, {"uom_id":10,"abbr":"box","factor":100,...}] */
     public function units(Request $req, string $id): Response
     {
@@ -185,6 +212,7 @@ class ItemController
             'readonly' => !can('inventory.manage'),
             'vatRate' => $tax['vatRegistered'] ? $tax['vatRate'] : 0.0,
             'businessType' => Settings::get('business_type'),
+            'imageUrl' => $id ? ItemImages::url($id, ItemImages::versions()[$id] ?? null) : null,
         ]);
     }
 

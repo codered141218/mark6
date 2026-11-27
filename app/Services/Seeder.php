@@ -99,6 +99,7 @@ class Seeder
             }
             Audit::log('seed', 'sample', null, $kind);
         });
+        ItemImages::attachSamplePictures();
         if (!empty($data['history'])) self::salesHistory($data['history']);
     }
 

@@ -6,6 +6,7 @@
  *  <form data-item-form>      item page: sections per item type, live margin % for the item and its pack sizes
  *  <form data-doc-form>       purchases / issuance / write-offs: units and lots per item, costs and totals, auto-added blank line
  *  <form data-count-sheet>    count sheet: live variance and totals, filters, Enter / arrow keys move between inputs
+ *  #item-picture-form         item picture: resized in the browser (max 480 px, WebP or JPEG) and sent as a data: URL
  *
  * JSON blocks embedded by the views: #inv-items (document item data by id), #inv-type-hints, #inv-uom-abbr.
  * The server recalculates and validates everything on save; these figures are only a preview.
@@ -365,7 +366,42 @@
     warnUnsaved(form);
   }
 
+  /** Item picture: shrink the chosen photo to at most 480 px on its long side, then submit it. */
+  function initItemPicture() {
+    const form = $('#item-picture-form');
+    const file = $('#item-picture-file');
+    if (!form || !file) return;
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { App.toast('Choose a picture file (JPG, PNG or WebP).', 'error'); return; }
+      const img = new Image();
+      const src = URL.createObjectURL(f);
+      img.onload = () => {
+        const max = 480;
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(src);
+        let data = c.toDataURL('image/webp', 0.82);
+        if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', 0.85);   // Safari cannot encode WebP
+        $('#item-picture-data').value = data;
+        const frame = $('#item-picture-frame');
+        if (frame) frame.innerHTML = `<img src="${data}" alt="">`;
+        form.submit();
+      };
+      img.onerror = () => { URL.revokeObjectURL(src); App.toast('That picture could not be opened. Try a JPG or PNG.', 'error'); };
+      img.src = src;
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    initItemPicture();
     $$('form[data-item-form]').forEach(initItemForm);
     $$('form[data-doc-form]').forEach(initDocForm);
     $$('form[data-count-sheet]').forEach(initCountSheet);

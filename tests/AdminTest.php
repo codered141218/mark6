@@ -101,7 +101,7 @@ test('settings save: booleans as 1/0, rates and POS options validated', function
     throws(fn () => SettingsForm::save('business', ['business_type' => 'bakery']), 'type of business');
     throws(fn () => SettingsForm::save('nope', []), 'Unknown');
     SettingsForm::save('pos', ['block_negative_stock' => '1', 'scale_barcode_prefix' => '2', 'expiry_warn_days' => '60']);
-    eq(['blockNegativeStock' => true, 'scalePrefix' => '2', 'expiryWarnDays' => 60, 'businessType' => 'pharmacy'], Settings::pos());
+    eq(['blockNegativeStock' => true, 'scalePrefix' => '2', 'expiryWarnDays' => 60, 'businessType' => 'pharmacy', 'showImages' => false], Settings::pos());
     throws(fn () => SettingsForm::save('pos', ['scale_barcode_prefix' => '123']), 'prefix');
     throws(fn () => SettingsForm::save('pos', ['expiry_warn_days' => '-1']), 'days');
     SettingsForm::save('pos', ['scale_barcode_prefix' => '', 'expiry_warn_days' => '90']);

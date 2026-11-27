@@ -289,3 +289,16 @@ test('inventory reports: on hand, reorder, margins, batches, slow movers, docume
     eq(100, $abbrs['box']);
     assert_books_balance();
 });
+
+test('item pictures: validated, versioned on the POS menu, removed with the item picture button', function () {
+    $id = Items::sellable()[0]['id'];
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    throws(fn () => App\Services\ItemImages::saveDataUrl($id, 'data:image/png;base64,' . base64_encode('not a picture')), 'not a valid');
+    throws(fn () => App\Services\ItemImages::saveDataUrl($id, 'data:image/svg+xml;base64,PHN2Zz4='), 'could not be read');
+    App\Services\ItemImages::saveDataUrl($id, 'data:image/png;base64,' . base64_encode($png));
+    eq($png, App\Services\ItemImages::get($id)['bytes']);
+    $menu = array_column(Items::sellable(), 'image', 'key');
+    ok(str_contains((string) ($menu["$id:0"] ?? ""), "/item-image/$id"), "menu carries the picture URL: " . json_encode($menu["$id:0"] ?? "missing"));
+    App\Services\ItemImages::delete($id);
+    eq(null, App\Services\ItemImages::get($id));
+});

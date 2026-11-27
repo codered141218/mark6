@@ -183,9 +183,11 @@ class Items
         );
         $packs = [];
         foreach (DB::all('SELECT iu.*, u.abbr FROM item_uoms iu JOIN uoms u ON u.id = iu.uom_id WHERE iu.price IS NOT NULL ORDER BY iu.factor') as $p) $packs[(int) $p['item_id']][] = $p;
+        $pics = ItemImages::versions();
         $out = [];
         foreach ($items as $i) {
             $base = [
+                'image' => ItemImages::url((int) $i['id'], $pics[(int) $i['id']] ?? null),
                 'key' => $i['id'] . ':0', 'id' => (int) $i['id'], 'uom_id' => null, 'factor' => 1.0, 'uom' => $i['uom'], 'name' => $i['name'], 'generic_name' => $i['generic_name'],
                 'brand' => $i['brand'], 'price' => (float) $i['price'], 'wholesale_price' => $i['wholesale_price'] === null ? null : (float) $i['wholesale_price'],
                 'wholesale_min_qty' => $i['wholesale_min_qty'] === null ? null : (float) $i['wholesale_min_qty'], 'category_id' => (int) $i['category_id'], 'color' => $i['color'],

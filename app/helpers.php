@@ -32,7 +32,10 @@ function url(string $path = '/', array $query = []): string
 function asset(string $path): string
 {
     $file = BASE_PATH . '/public/assets/' . ltrim($path, '/');
-    $v = is_file($file) ? filemtime($file) : 0;
+    // Serverless hosts (Vercel) give every file the same old mtime: use the deployed commit instead, so browsers fetch new assets.
+    static $build = null;
+    $build ??= substr((string) (getenv('ASSET_VERSION') ?: getenv('VERCEL_GIT_COMMIT_SHA') ?: ''), 0, 10);
+    $v = $build !== '' ? $build : (is_file($file) ? filemtime($file) : 0);
     return url('/assets/' . ltrim($path, '/')) . '?v=' . $v;
 }
 

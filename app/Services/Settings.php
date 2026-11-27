@@ -26,6 +26,7 @@ class Settings
         'block_negative_stock' => '0',
         'scale_barcode_prefix' => '',
         'expiry_warn_days' => '90',
+        'pos_show_images' => '1',
         'auto_backup' => '1',
         'backup_retention' => '30',
     ];
@@ -74,6 +75,7 @@ class Settings
             'scalePrefix' => trim((string) self::get('scale_barcode_prefix', '')),
             'expiryWarnDays' => max((int) self::get('expiry_warn_days', 90), 0),
             'businessType' => self::get('business_type', 'general'),
+            'showImages' => self::get('pos_show_images', '1') === '1',
         ];
     }
 }

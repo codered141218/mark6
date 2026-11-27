@@ -18,6 +18,9 @@ $router->post('/inventory/items', [ItemController::class, 'store'], 'inventory.m
 $router->get('/inventory/items/{id}', [ItemController::class, 'show'], ['inventory.view', 'inventory.manage']);
 $router->post('/inventory/items/{id}', [ItemController::class, 'update'], 'inventory.manage');
 $router->post('/inventory/items/{id}/delete', [ItemController::class, 'delete'], 'inventory.manage');
+$router->post('/inventory/items/{id}/image', [ItemController::class, 'uploadImage'], 'inventory.manage');
+$router->post('/inventory/items/{id}/image/delete', [ItemController::class, 'deleteImage'], 'inventory.manage');
+$router->get('/item-image/{id}', [ItemController::class, 'image']);
 $router->get('/api/inventory/items/{id}/units', [ItemController::class, 'units'],
     ['inventory.view', 'inventory.manage', 'inventory.receive', 'inventory.issue', 'inventory.waste', 'inventory.count']);
 $router->get('/api/inventory/items/{id}/batches', [ItemController::class, 'batches'],

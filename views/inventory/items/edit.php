@@ -1,7 +1,8 @@
 <?php
 /**
  * Item form (new / edit).
- * Variables: $item (row or null), $v (form values), $altUnits, $uomOptions, $uomAbbr, $categories, $batches, $hasMovements, $readonly, $vatRate, $businessType
+ * Variables: $item (row or null), $v (form values), $altUnits, $uomOptions, $uomAbbr, $categories, $batches, $hasMovements, $readonly, $vatRate, $businessType,
+ *            $imageUrl (picture URL or null)
  * inventory.js shows the sections that fit the item type and computes margin % live.
  */
 use App\Services\Inventory;
@@ -40,6 +41,34 @@ $pharmacy = $businessType === 'pharmacy';
 </div>
 
 <?php if ($readonly): ?><div class="alert alert-info">You can view this item but not change it.</div><?php endif; ?>
+
+<?php if (!$isNew): ?>
+<div class="card item-picture-card">
+  <div class="card-head"><h3>Picture</h3><span class="muted small">Shown on the POS item tile</span></div>
+  <div class="card-body item-picture">
+    <div class="item-picture-frame" id="item-picture-frame">
+      <?php if ($imageUrl): ?><img src="<?= e($imageUrl) ?>" alt="<?= e($item['name']) ?>" id="item-picture-img">
+      <?php else: ?><span class="muted small" id="item-picture-empty">No picture yet</span><?php endif; ?>
+    </div>
+    <?php if (!$readonly): ?>
+      <div class="col gap-sm" style="align-items:flex-start;min-width:0">
+        <form method="post" action="<?= url('/inventory/items/' . $item['id'] . '/image') ?>" id="item-picture-form" class="row gap-sm" style="flex-wrap:wrap">
+          <?= csrf_field() ?>
+          <input type="hidden" name="image_data" id="item-picture-data">
+          <label class="btn" for="item-picture-file"><?= $imageUrl ? 'Change picture' : 'Add picture' ?></label>
+          <input type="file" id="item-picture-file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden">
+        </form>
+        <?php if ($imageUrl): ?>
+          <form method="post" action="<?= url('/inventory/items/' . $item['id'] . '/image/delete') ?>" data-confirm="Remove the picture of “<?= e($item['name']) ?>”?" data-danger data-ok="Remove">
+            <?= csrf_field() ?><button class="btn btn-ghost" type="submit">Remove picture</button>
+          </form>
+        <?php endif; ?>
+        <p class="muted small" style="margin:0">JPG, PNG or WebP. A phone photo is fine: it is resized to 480 px before saving.</p>
+      </div>
+    <?php endif; ?>
+  </div>
+</div>
+<?php endif; ?>
 
 <form id="item-form" method="post" action="<?= $action ?>" data-item-form data-item-id="<?= $item['id'] ?? '' ?>"
       data-vat-rate="<?= e($vatRate) ?>" data-new="<?= $isNew ? '1' : '0' ?>">
