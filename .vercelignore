@@ -4,3 +4,4 @@ Dockerfile
 railway.json
 .dockerignore
 config/config.php
+database/sample-images/build
