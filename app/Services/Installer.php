@@ -8,7 +8,7 @@ use App\Core\DB;
 class Installer
 {
     /** Sample catalogs that can be loaded on a new installation. */
-    public const SAMPLES = ['none' => 'No sample data (empty catalog)', 'pharmacy' => 'Pharmacy / drugstore', 'grocery' => 'Grocery / sari-sari / minimart', 'hardware' => 'Hardware / construction supply'];
+    public const SAMPLES = ['none' => 'No sample data (empty catalog)', 'pharmacy' => 'Pharmacy / drugstore', 'grocery' => 'Grocery / sari-sari / minimart', 'hardware' => 'Hardware / construction supply', 'motoparts' => 'Motorcycle helmets, gear & parts'];
 
     /** Local development only: create the database on a self-hosted PostgreSQL server (Supabase already has one). */
     public static function createDatabase(string $name): void

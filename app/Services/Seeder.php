@@ -58,6 +58,7 @@ class Seeder
             'pharmacy' => self::pharmacy(),
             'grocery' => self::grocery(),
             'hardware' => self::hardware(),
+            'motoparts' => self::motoparts(),
             default => null,
         };
         if (!$data) return;
@@ -93,11 +94,12 @@ class Seeder
             }
             Sequence::bump('SKU', 'SKU', 5, 1);
             if ($opening) {
-                InventoryDocs::create('RECEIVE', ['doc_date' => today(), 'payment_mode' => 'opening', 'supplier_id' => $suppliers[0] ?? null,
+                InventoryDocs::create('RECEIVE', ['doc_date' => isset($data['opening_days']) ? add_days(today(), -$data['opening_days']) : today(), 'payment_mode' => 'opening', 'supplier_id' => $suppliers[0] ?? null,
                     'notes' => 'Opening stock (sample data)', 'post' => 1, 'lines' => $opening]);
             }
             Audit::log('seed', 'sample', null, $kind);
         });
+        if (!empty($data['history'])) self::salesHistory($data['history']);
     }
 
     // ------------------------------------------------------------------ sample catalogs
@@ -273,5 +275,162 @@ class Seeder
                 ['name' => 'Pipe Threading Service', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 50.00],
             ],
         ];
+    }
+
+    /**
+     * Motorcycle helmets, riding gear and parts shop. Helmets are one item per size (each size is its own stock),
+     * oils and batteries carry lot numbers, and two weeks of closed business days give the dashboard and reports data.
+     */
+    private static function motoparts(): array
+    {
+        $helmets = [];
+        // [model, brand, type label, price, cost, sizes => stock]
+        foreach ([
+            ['Spyder Recon Full-Face Matte Black', 'Spyder', 'full', 3450.00, 2420.00, ['M' => 4, 'L' => 6, 'XL' => 3]],
+            ['Gille GTS Full-Face Gloss White', 'Gille', 'full', 2650.00, 1850.00, ['M' => 5, 'L' => 5, 'XL' => 2]],
+            ['EVO GT-Pro Full-Face Dual Visor', 'EVO', 'full', 1950.00, 1320.00, ['M' => 6, 'L' => 8, 'XL' => 4]],
+            ['LS2 FF353 Rapid Full-Face', 'LS2', 'full', 4650.00, 3350.00, ['M' => 3, 'L' => 4, 'XL' => 2]],
+            ['KYT NF-R Full-Face Track', 'KYT', 'full', 6800.00, 4950.00, ['M' => 2, 'L' => 3]],
+            ['HJC i10 Full-Face Solid Black', 'HJC', 'full', 8900.00, 6600.00, ['L' => 2, 'XL' => 1]],
+            ['AGV K1 S Full-Face', 'AGV', 'full', 16500.00, 12600.00, ['L' => 1]],
+            ['LS2 FF902 Scope Modular', 'LS2', 'modular', 7650.00, 5600.00, ['M' => 2, 'L' => 3, 'XL' => 2]],
+            ['Gille 168 Modular Dual Visor', 'Gille', 'modular', 3250.00, 2280.00, ['M' => 3, 'L' => 4, 'XL' => 2]],
+            ['EVO VXR-4 Modular', 'EVO', 'modular', 2650.00, 1800.00, ['L' => 5, 'XL' => 3]],
+            ['HJC i90 Modular', 'HJC', 'modular', 11800.00, 8700.00, ['L' => 1, 'XL' => 1]],
+            ['EVO RX-7 Open-Face', 'EVO', 'open', 1250.00, 820.00, ['M' => 8, 'L' => 10]],
+            ['Gille 135 Open-Face Retro', 'Gille', 'open', 1550.00, 1050.00, ['M' => 4, 'L' => 5]],
+            ['LS2 OF600 Copter Open-Face', 'LS2', 'open', 3850.00, 2750.00, ['M' => 2, 'L' => 3]],
+            ['Spyder Wing Half-Face', 'Spyder', 'open', 1150.00, 760.00, ['M' => 6, 'L' => 6]],
+        ] as [$model, $brand, $cat, $price, $cost, $sizes]) {
+            foreach ($sizes as $size => $qty) {
+                $helmets[] = ['name' => "$model - $size", 'brand' => $brand, 'cat' => $cat, 'uom' => 'pc', 'price' => $price, 'cost' => $cost,
+                    'rop' => 1, 'roq' => 3, 'stock' => [[$qty, null, null]]];
+            }
+        }
+        $items = array_merge($helmets, [
+            // Riding gear & accessories
+            ['name' => 'Riding Gloves Full-Finger Mesh', 'brand' => 'Probiker', 'cat' => 'gear', 'uom' => 'pair', 'price' => 450.00, 'cost' => 260.00, 'rop' => 6, 'roq' => 24, 'barcode' => '4809990010017', 'stock' => [[24, null, null]]],
+            ['name' => 'Komine GK-162 Protect Mesh Gloves', 'brand' => 'Komine', 'cat' => 'gear', 'uom' => 'pair', 'price' => 2450.00, 'cost' => 1750.00, 'rop' => 2, 'roq' => 6, 'stock' => [[6, null, null]]],
+            ['name' => 'Mesh Riding Jacket CE Armor', 'cat' => 'gear', 'uom' => 'pc', 'price' => 2850.00, 'cost' => 1950.00, 'rop' => 2, 'roq' => 6, 'stock' => [[8, null, null]]],
+            ['name' => 'Rain Suit Jacket + Pants', 'cat' => 'gear', 'uom' => 'set', 'price' => 650.00, 'cost' => 380.00, 'rop' => 6, 'roq' => 24, 'barcode' => '4809990010024', 'stock' => [[30, null, null]]],
+            ['name' => 'Knee & Shin Guard', 'cat' => 'gear', 'uom' => 'pair', 'price' => 550.00, 'cost' => 330.00, 'rop' => 4, 'roq' => 12, 'stock' => [[12, null, null]]],
+            ['name' => 'Balaclava Face Mask', 'cat' => 'gear', 'uom' => 'pc', 'price' => 120.00, 'cost' => 55.00, 'rop' => 20, 'roq' => 60, 'barcode' => '4809990010031', 'stock' => [[60, null, null]]],
+            ['name' => 'Helmet Visor Smoke (universal)', 'cat' => 'gear', 'uom' => 'pc', 'price' => 650.00, 'cost' => 380.00, 'rop' => 4, 'roq' => 12, 'stock' => [[10, null, null]]],
+            ['name' => 'Bluetooth Helmet Intercom', 'brand' => 'FreedConn', 'cat' => 'gear', 'uom' => 'pc', 'price' => 2850.00, 'cost' => 1950.00, 'rop' => 2, 'roq' => 6, 'stock' => [[5, null, null]]],
+            ['name' => 'Phone Holder Handlebar Mount', 'cat' => 'gear', 'uom' => 'pc', 'price' => 450.00, 'cost' => 230.00, 'rop' => 5, 'roq' => 20, 'stock' => [[18, null, null]]],
+            ['name' => 'Disc Brake Lock with Alarm', 'cat' => 'gear', 'uom' => 'pc', 'price' => 750.00, 'cost' => 450.00, 'rop' => 3, 'roq' => 10, 'stock' => [[9, null, null]]],
+
+            // Oils & fluids (lot numbers)
+            ['name' => 'Motul 3100 Gold 4T 10W-40 1L', 'brand' => 'Motul', 'cat' => 'oil', 'uom' => 'btl', 'price' => 420.00, 'cost' => 325.00, 'rop' => 12, 'roq' => 48, 'lots' => 1,
+                'wprice' => 395.00, 'wmin' => 12, 'barcode' => '4809990020016', 'packs' => [['case', 12, 4740.00, null]], 'stock' => [[48, 'MT2508', 1460]]],
+            ['name' => 'Shell Advance AX7 10W-40 1L', 'brand' => 'Shell', 'cat' => 'oil', 'uom' => 'btl', 'price' => 335.00, 'cost' => 255.00, 'rop' => 12, 'roq' => 48, 'lots' => 1,
+                'barcode' => '4809990020023', 'packs' => [['case', 12, 3780.00, null]], 'stock' => [[36, 'SH2509', 1500]]],
+            ['name' => 'Petron Sprint 4T 20W-40 0.8L', 'brand' => 'Petron', 'cat' => 'oil', 'uom' => 'btl', 'price' => 195.00, 'cost' => 148.00, 'rop' => 24, 'roq' => 96, 'lots' => 1,
+                'wprice' => 182.00, 'wmin' => 24, 'barcode' => '4809990020030', 'packs' => [['case', 24, 4380.00, null]], 'stock' => [[96, 'PS2510', 1400]]],
+            ['name' => 'Yamalube Scooter Oil 0.8L', 'brand' => 'Yamaha', 'cat' => 'oil', 'uom' => 'btl', 'price' => 255.00, 'cost' => 195.00, 'rop' => 12, 'roq' => 48, 'lots' => 1,
+                'barcode' => '4809990020047', 'stock' => [[48, 'YL2507', 1300]]],
+            ['name' => 'Castrol Power1 Scooter 10W-40 0.8L', 'brand' => 'Castrol', 'cat' => 'oil', 'uom' => 'btl', 'price' => 290.00, 'cost' => 220.00, 'rop' => 12, 'roq' => 48, 'lots' => 1,
+                'stock' => [[36, 'CP2509', 1420]]],
+            ['name' => 'Scooter Gear Oil 120ml', 'brand' => 'Motul', 'cat' => 'oil', 'uom' => 'btl', 'price' => 95.00, 'cost' => 62.00, 'rop' => 24, 'roq' => 96, 'lots' => 1, 'stock' => [[72, 'GO2506', 1100]]],
+            ['name' => 'Brake Fluid DOT 4 250ml', 'brand' => 'Prestone', 'cat' => 'oil', 'uom' => 'btl', 'price' => 185.00, 'cost' => 120.00, 'rop' => 6, 'roq' => 24, 'lots' => 1, 'stock' => [[24, 'BF2505', 900]]],
+            ['name' => 'Chain Lube Spray 400ml', 'brand' => 'Motul', 'cat' => 'oil', 'uom' => 'can', 'price' => 480.00, 'cost' => 340.00, 'rop' => 4, 'roq' => 12, 'stock' => [[15, null, null]]],
+            ['name' => 'Radiator Coolant 1L', 'brand' => 'Yamalube', 'cat' => 'oil', 'uom' => 'btl', 'price' => 220.00, 'cost' => 150.00, 'rop' => 6, 'roq' => 24, 'stock' => [[20, null, null]]],
+
+            // Brakes
+            ['name' => 'Brake Pad Front - Honda Click 125/150', 'brand' => 'Elig', 'cat' => 'brake', 'uom' => 'set', 'price' => 320.00, 'cost' => 195.00, 'rop' => 6, 'roq' => 24, 'barcode' => '4809990030015', 'stock' => [[20, null, null]]],
+            ['name' => 'Brake Pad Front - Yamaha NMAX/Aerox', 'brand' => 'Bendix', 'cat' => 'brake', 'uom' => 'set', 'price' => 480.00, 'cost' => 310.00, 'rop' => 6, 'roq' => 24, 'stock' => [[18, null, null]]],
+            ['name' => 'Brake Pad Front - Yamaha Mio i125', 'brand' => 'Elig', 'cat' => 'brake', 'uom' => 'set', 'price' => 280.00, 'cost' => 170.00, 'rop' => 6, 'roq' => 24, 'stock' => [[22, null, null]]],
+            ['name' => 'Brake Pad Front - Suzuki Raider 150', 'brand' => 'Brembo', 'cat' => 'brake', 'uom' => 'set', 'price' => 1150.00, 'cost' => 820.00, 'rop' => 2, 'roq' => 8, 'stock' => [[6, null, null]]],
+            ['name' => 'Brake Shoe Rear - Honda Wave/XRM', 'brand' => 'Elig', 'cat' => 'brake', 'uom' => 'set', 'price' => 220.00, 'cost' => 130.00, 'rop' => 6, 'roq' => 24, 'stock' => [[25, null, null]]],
+
+            // Drive train
+            ['name' => 'DID 428 Chain 120L Gold', 'brand' => 'DID', 'cat' => 'drive', 'uom' => 'pc', 'price' => 950.00, 'cost' => 680.00, 'rop' => 3, 'roq' => 12, 'stock' => [[10, null, null]]],
+            ['name' => 'RK 428 Chain 120L Standard', 'brand' => 'RK', 'cat' => 'drive', 'uom' => 'pc', 'price' => 820.00, 'cost' => 580.00, 'rop' => 3, 'roq' => 12, 'stock' => [[12, null, null]]],
+            ['name' => 'Chain & Sprocket Set - Honda XRM 125', 'brand' => 'Osaka', 'cat' => 'drive', 'uom' => 'set', 'price' => 680.00, 'cost' => 450.00, 'rop' => 3, 'roq' => 10, 'stock' => [[10, null, null]]],
+            ['name' => 'Rear Sprocket 428-41T', 'brand' => 'Sun', 'cat' => 'drive', 'uom' => 'pc', 'price' => 420.00, 'cost' => 280.00, 'rop' => 3, 'roq' => 10, 'stock' => [[8, null, null]]],
+            ['name' => 'Front Sprocket 428-14T', 'brand' => 'JT', 'cat' => 'drive', 'uom' => 'pc', 'price' => 280.00, 'cost' => 170.00, 'rop' => 3, 'roq' => 10, 'stock' => [[10, null, null]]],
+            ['name' => 'CVT Drive Belt - Honda Click 125', 'brand' => 'Bando', 'cat' => 'drive', 'uom' => 'pc', 'price' => 880.00, 'cost' => 620.00, 'rop' => 3, 'roq' => 10, 'stock' => [[8, null, null]]],
+            ['name' => 'CVT Drive Belt - Yamaha NMAX 155', 'brand' => 'Bando', 'cat' => 'drive', 'uom' => 'pc', 'price' => 1350.00, 'cost' => 960.00, 'rop' => 3, 'roq' => 10, 'stock' => [[6, null, null]]],
+            ['name' => 'Flyball Roller Set 13g', 'cat' => 'drive', 'uom' => 'set', 'price' => 350.00, 'cost' => 200.00, 'rop' => 3, 'roq' => 10, 'stock' => [[10, null, null]]],
+
+            // Engine & electrical
+            ['name' => 'NGK Spark Plug CPR8EA-9', 'brand' => 'NGK', 'cat' => 'engine', 'uom' => 'pc', 'price' => 180.00, 'cost' => 115.00, 'rop' => 10, 'roq' => 40, 'barcode' => '4809990040014',
+                'packs' => [['box', 10, 1650.00, null]], 'stock' => [[40, null, null]]],
+            ['name' => 'NGK Iridium Spark Plug CR8EIX', 'brand' => 'NGK', 'cat' => 'engine', 'uom' => 'pc', 'price' => 650.00, 'cost' => 450.00, 'rop' => 4, 'roq' => 12, 'stock' => [[12, null, null]]],
+            ['name' => 'Air Filter - Yamaha NMAX 155', 'brand' => 'Hiflo', 'cat' => 'engine', 'uom' => 'pc', 'price' => 380.00, 'cost' => 240.00, 'rop' => 4, 'roq' => 12, 'stock' => [[12, null, null]]],
+            ['name' => 'Air Filter - Honda Click 125/150', 'brand' => 'Hiflo', 'cat' => 'engine', 'uom' => 'pc', 'price' => 320.00, 'cost' => 200.00, 'rop' => 4, 'roq' => 12, 'stock' => [[14, null, null]]],
+            ['name' => 'Oil Filter - Suzuki Raider/Smash', 'brand' => 'Hiflo', 'cat' => 'engine', 'uom' => 'pc', 'price' => 150.00, 'cost' => 85.00, 'rop' => 6, 'roq' => 24, 'stock' => [[20, null, null]]],
+            ['name' => 'Motolite MF 5L Battery 12V', 'brand' => 'Motolite', 'cat' => 'engine', 'uom' => 'pc', 'price' => 1250.00, 'cost' => 920.00, 'rop' => 3, 'roq' => 10, 'lots' => 1, 'stock' => [[8, 'ML2509', null]]],
+            ['name' => 'Yuasa YTZ5S Battery 12V', 'brand' => 'Yuasa', 'cat' => 'engine', 'uom' => 'pc', 'price' => 1650.00, 'cost' => 1220.00, 'rop' => 2, 'roq' => 8, 'lots' => 1, 'stock' => [[6, 'YU2508', null]]],
+            ['name' => 'Outdo YTX7A-BS Battery 12V', 'brand' => 'Outdo', 'cat' => 'engine', 'uom' => 'pc', 'price' => 1450.00, 'cost' => 1050.00, 'rop' => 2, 'roq' => 8, 'lots' => 1, 'stock' => [[5, 'OD2510', null]]],
+            ['name' => 'LED Headlight Bulb H4', 'cat' => 'engine', 'uom' => 'pc', 'price' => 650.00, 'cost' => 380.00, 'rop' => 4, 'roq' => 12, 'stock' => [[12, null, null]]],
+
+            // Tires & tubes
+            ['name' => 'IRC Tubeless Tire 80/90-14', 'brand' => 'IRC', 'cat' => 'tire', 'uom' => 'pc', 'price' => 1250.00, 'cost' => 900.00, 'rop' => 3, 'roq' => 10, 'stock' => [[10, null, null]]],
+            ['name' => 'IRC Tubeless Tire 90/90-14', 'brand' => 'IRC', 'cat' => 'tire', 'uom' => 'pc', 'price' => 1450.00, 'cost' => 1050.00, 'rop' => 3, 'roq' => 10, 'stock' => [[8, null, null]]],
+            ['name' => 'Maxxis Victra Tire 110/70-13', 'brand' => 'Maxxis', 'cat' => 'tire', 'uom' => 'pc', 'price' => 1850.00, 'cost' => 1350.00, 'rop' => 2, 'roq' => 8, 'stock' => [[6, null, null]]],
+            ['name' => 'Pirelli Diablo Rosso Scooter 130/70-13', 'brand' => 'Pirelli', 'cat' => 'tire', 'uom' => 'pc', 'price' => 3450.00, 'cost' => 2600.00, 'rop' => 2, 'roq' => 6, 'stock' => [[4, null, null]]],
+            ['name' => 'Michelin City Grip 2 120/70-12', 'brand' => 'Michelin', 'cat' => 'tire', 'uom' => 'pc', 'price' => 3250.00, 'cost' => 2450.00, 'rop' => 2, 'roq' => 6, 'stock' => [[4, null, null]]],
+            ['name' => 'Corsa Platinum Tire 70/90-17', 'brand' => 'Corsa', 'cat' => 'tire', 'uom' => 'pc', 'price' => 980.00, 'cost' => 690.00, 'rop' => 3, 'roq' => 12, 'stock' => [[12, null, null]]],
+            ['name' => 'Inner Tube 2.75-17', 'brand' => 'IRC', 'cat' => 'tire', 'uom' => 'pc', 'price' => 220.00, 'cost' => 140.00, 'rop' => 6, 'roq' => 24, 'stock' => [[24, null, null]]],
+            ['name' => 'Tire Sealant 350ml', 'cat' => 'tire', 'uom' => 'btl', 'price' => 280.00, 'cost' => 160.00, 'rop' => 4, 'roq' => 12, 'stock' => [[12, null, null]]],
+
+            // Shop services
+            ['name' => 'Oil Change Labor', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 100.00],
+            ['name' => 'Tire Mounting & Balancing', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 150.00],
+            ['name' => 'CVT Cleaning', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 350.00],
+            ['name' => 'Brake Pad Installation', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 120.00],
+            ['name' => 'Chain Adjust & Lube', 'cat' => 'svc', 'uom' => 'pc', 'type' => 'service', 'price' => 100.00],
+        ]);
+        return [
+            'sku_prefix' => 'MC', 'opening_days' => 21, 'history' => ['days' => 14],
+            'settings' => ['business_name' => 'MotoGear Helmets & Parts', 'business_type' => 'general', 'receipt_title' => 'SALES INVOICE',
+                'business_address' => 'Banawe St., Quezon City', 'receipt_footer' => 'Ride safe! Helmets are non-returnable once worn.', 'auto_backup' => '0'],
+            'categories' => [['full', 'Full-Face Helmets', '#b91c1c'], ['modular', 'Modular Helmets', '#7c3aed'], ['open', 'Open-Face Helmets', '#db2777'],
+                ['gear', 'Riding Gear & Accessories', '#0f766e'], ['oil', 'Oils & Fluids', '#a16207'], ['brake', 'Brakes', '#374151'],
+                ['drive', 'Chain, Sprocket & CVT', '#1d4ed8'], ['engine', 'Engine & Electrical', '#b45309'], ['tire', 'Tires & Tubes', '#111827'], ['svc', 'Shop Services', '#15803d']],
+            'suppliers' => [['Metro Helmet Distributors Inc.', 30], ['Banawe Moto Parts Trading', 15], ['QC Tire & Battery Supply', 15], ['Lubricants Wholesale Center', 7]],
+            'customers' => [['JM Motor Repair Shop (charge account)', 15, 30000], ['Riders Delivery Cooperative', 30, 50000]],
+            'employees' => [['Mark Reyes', 'Store Supervisor'], ['Paolo Garcia', 'Sales Clerk'], ['Jun Villanueva', 'Mechanic']],
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Closed business days with walk-in sales, so the dashboard, X/Z readings and sales reports have something to show.
+     * Deterministic (fixed random seed); each day is opened, sold through the normal POS services and closed with no variance.
+     */
+    private static function salesHistory(array $cfg): void
+    {
+        mt_srand(6);
+        $days = (int) ($cfg['days'] ?? 14);
+        $chargeTo = (int) DB::value('SELECT id FROM customers ORDER BY id LIMIT 1');
+        $names = ['', '', '', 'Kuya Rommel', 'Ate Joy', 'Sir Dennis', 'Carlo M.', 'Grab rider', 'Angelo', 'Ma\'am Liza'];
+        for ($d = $days; $d >= 1; $d--) {
+            $date = add_days(today(), -$d);
+            $session = \App\Services\Pos\CashSessions::open(3000, $date);
+            $count = mt_rand(5, 11);
+            for ($n = 0; $n < $count; $n++) {
+                $tid = (int) \App\Services\Pos\Tickets::create(['customer_name' => $names[mt_rand(0, count($names) - 1)]])['id'];
+                $basket = mt_rand(1, 100) <= 30
+                    ? DB::all("SELECT id FROM items WHERE category_id IN (SELECT id FROM categories WHERE name LIKE '%Helmets') AND stock_qty >= 1 ORDER BY random() LIMIT 1")
+                    : DB::all("SELECT id FROM items WHERE active = 1 AND (item_type = 'service' OR stock_qty >= 3) ORDER BY random() LIMIT " . mt_rand(1, 3));
+                foreach ($basket as $row) \App\Services\Pos\Tickets::addItem($tid, (int) $row['id'], 1);
+                $total = (float) \App\Services\Pos\Tickets::recalc($tid)['total'];
+                $roll = mt_rand(1, 100);
+                if ($roll <= 55) $pay = [['method' => 'cash', 'amount' => ceil($total / 100) * 100]];
+                elseif ($roll <= 82) $pay = [['method' => 'gcash', 'amount' => $total, 'reference' => (string) mt_rand(1000000000, 9999999999)]];
+                elseif ($roll <= 95) $pay = [['method' => 'card', 'amount' => $total, 'reference' => (string) mt_rand(100000, 999999)]];
+                else $pay = [['method' => 'charge', 'amount' => $total, 'customer_id' => $chargeTo]];
+                \App\Services\Pos\Tickets::pay($tid, $pay);
+            }
+            $report = \App\Services\Pos\CashSessions::report((int) $session['id']);
+            \App\Services\Pos\CashSessions::close([], (float) $report['cash']['expected']);
+        }
+        // Spread the timestamps over each business day (the services stamp everything with the install time)
+        DB::run("UPDATE cash_sessions SET opened_at = business_date + time '08:30', closed_at = business_date + time '19:15'");
+        DB::run("UPDATE tickets SET created_at = business_date + time '09:00' + (id % 37) * interval '15 minutes',
+                 paid_at = business_date + time '09:03' + (id % 37) * interval '15 minutes'");
+        DB::run('UPDATE payments p SET created_at = t.paid_at FROM tickets t WHERE t.id = p.ticket_id');
     }
 }
