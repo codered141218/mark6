@@ -307,13 +307,17 @@ html.kb-open .pos.searching .qty-btn { display: none; }
 @keyframes tline-flash { 0% { background: #fed7aa; } 100% { background: var(--brand-soft); } }
 
 /* ---------- item tiles: the full name always shows (tiles grow with their text), optional pictures */
-.tiles { grid-auto-rows: minmax(96px, auto); }
-.tile { justify-content: flex-start; gap: 3px; min-width: 0; height: auto; }
+/* max-content, not auto: Chrome sized auto rows in this flex-filled scroll box to the 96px minimum and the tile spilled onto the next row */
+.tiles { grid-auto-rows: max-content; }
+.tile { justify-content: flex-start; gap: 3px; min-width: 0; height: auto; min-height: 96px; }
+.tiles.with-pics .tile { min-height: 0; }
 .tile-name { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; hyphens: auto; }
 .tile-meta { margin-top: auto; padding-top: 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 0; }
 .tile-stock { white-space: nowrap; }
 .tiles.with-pics { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.tile-pic { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 4px;
+/* Fixed picture height (not aspect-ratio): grid rows are sized from the tile's content, and Chrome sizes an
+   aspect-ratio box with a percentage width as 0 tall while measuring, which made rows too short and tiles overlap. */
+.tile-pic { display: flex; align-items: center; justify-content: center; width: 100%; height: 104px; margin-bottom: 4px;
   border-radius: 8px; background: #fff; overflow: hidden; flex-shrink: 0; }
 .tile-pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .tile-pic.none { background: color-mix(in srgb, var(--c, var(--brand)) 14%, var(--surface)); color: var(--c, var(--brand));
@@ -326,5 +330,6 @@ html.kb-open .pos.searching .qty-btn { display: none; }
 .pics-btn.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
 @media (max-width: 699px) {
   .tiles.with-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-pic { height: 112px; }
   .pics-btn .pics-label { display: none; }
 }
