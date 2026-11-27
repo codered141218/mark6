@@ -4,6 +4,8 @@
  *  - Sessions are kept in PostgreSQL: serverless instances do not share /tmp, so file sessions would log people out.
  *  - DEMO_MODE=1 turns off backup download / upload / restore (restore runs SQL from the uploaded file).
  *  - INSTALL_KEY: while the database is still empty, the web installer only accepts a POST carrying ?key=<INSTALL_KEY>.
+ *  - Item pictures (/item-image/{id}?v=...) are answered here straight from the database, without a session, and marked
+ *    cacheable for a year: the URL changes whenever the picture changes, so Vercel's CDN and the browser keep them.
  * Then the normal front controller (public/index.php) runs unchanged.
  */
 $_SERVER['SCRIPT_NAME'] = '/index.php';
@@ -26,6 +28,36 @@ if ($method === 'POST' && $path === '/install' && ($key = $env('INSTALL_KEY')) !
     return;
 }
 
+/** One persistent connection for the session handler and the picture fast path. */
+function demo_pdo(string $url): PDO
+{
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $p = parse_url($url);
+    parse_str($p['query'] ?? '', $q);
+    $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=%s', $p['host'], $p['port'] ?? 5432, ltrim($p['path'] ?? '/postgres', '/'), $q['sslmode'] ?? 'require');
+    return $pdo = new PDO($dsn, urldecode($p['user'] ?? ''), urldecode($p['pass'] ?? ''), [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => true, PDO::ATTR_PERSISTENT => true,
+    ]);
+}
+
+$dbUrl = $env('DATABASE_URL') ?? $env('POSTGRES_URL');
+
+// Item pictures: no session, no app bootstrap, cacheable on the CDN
+if ($dbUrl && $method === 'GET' && preg_match('#^/item-image/(\d+)$#', $path, $m)) {
+    $st = demo_pdo($dbUrl)->prepare('SELECT mime, data FROM item_images WHERE item_id = ?');
+    $st->execute([(int) $m[1]]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$row) { http_response_code(404); header('Cache-Control: no-store'); return; }
+    $bytes = base64_decode($row['data']);
+    header('Content-Type: ' . $row['mime']);
+    header('Content-Length: ' . strlen($bytes));
+    header('X-Content-Type-Options: nosniff');
+    header(isset($_GET['v']) ? 'Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable' : 'Cache-Control: public, max-age=300, s-maxage=300');
+    echo $bytes;
+    return;
+}
+
 /** Database-backed PHP sessions (table demo_sessions, created on first use). */
 final class PgSessionHandler implements SessionHandlerInterface
 {
@@ -36,12 +68,7 @@ final class PgSessionHandler implements SessionHandlerInterface
     private function pdo(): PDO
     {
         if ($this->pdo) return $this->pdo;
-        $p = parse_url($this->url);
-        parse_str($p['query'] ?? '', $q);
-        $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=%s', $p['host'], $p['port'] ?? 5432, ltrim($p['path'] ?? '/postgres', '/'), $q['sslmode'] ?? 'require');
-        $this->pdo = new PDO($dsn, urldecode($p['user'] ?? ''), urldecode($p['pass'] ?? ''), [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => true, PDO::ATTR_PERSISTENT => true,
-        ]);
+        $this->pdo = demo_pdo($this->url);
         static $ready = false;
         if (!$ready) {
             $this->pdo->exec('CREATE TABLE IF NOT EXISTS public.demo_sessions (id VARCHAR(128) PRIMARY KEY, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
@@ -81,7 +108,7 @@ final class PgSessionHandler implements SessionHandlerInterface
     }
 }
 
-if ($url = $env('DATABASE_URL') ?? $env('POSTGRES_URL')) {
+if ($url = $dbUrl) {
     ini_set('session.gc_maxlifetime', '43200');
     ini_set('session.gc_probability', '1');
     ini_set('session.gc_divisor', '200');
